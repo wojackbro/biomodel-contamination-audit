@@ -1,0 +1,179 @@
+audit:
+  name: "default_contamination_audit"
+  output_dir: "data/results"
+  random_seed: 42
+
+models:
+  esm2:
+    name: "ESM-2"
+    family: "protein"
+    source: "facebook/esm2_t33_650M_UR50D"
+    training_data:
+      primary: "uniref50"
+      version: "2021_04"
+      url: "https://ftp.uniprot.org/pub/databases/uniprot/previous_releases/"
+    paper: "https://doi.org/10.1126/science.ade2574"
+
+  esm1b:
+    name: "ESM-1b"
+    family: "protein"
+    source: "facebook/esm1b_t33_650M_UR50S"
+    training_data:
+      primary: "uniref50"
+      version: "2020_03"
+    paper: "https://doi.org/10.1073/pnas.2016239118"
+
+  progen2:
+    name: "ProGen2"
+    family: "protein"
+    source: "salesforce/progen2-xlarge"
+    training_data:
+      primary: "uniref90"
+      secondary: ["bfd", "uniprot_trembl"]
+      version: "2022_01"
+    paper: "https://doi.org/10.1016/j.cels.2023.01.002"
+
+  prottrans_t5:
+    name: "ProtT5-XL-UniRef50"
+    family: "protein"
+    source: "Rostlab/prot_t5_xl_uniref50"
+    training_data:
+      primary: "uniref50"
+      secondary: ["bfd"]
+      version: "2021_03"
+    paper: "https://doi.org/10.1109/TPAMI.2021.3095381"
+
+  rnafm:
+    name: "RNA-FM"
+    family: "rna"
+    source: "ml4bio/RNA-FM"
+    training_data:
+      primary: "rnacentral"
+      version: "23.0"
+    paper: "https://doi.org/10.48550/arXiv.2204.00300"
+
+  dnabert2:
+    name: "DNABERT-2"
+    family: "dna"
+    source: "zhihan1996/DNABERT-2-117M"
+    training_data:
+      primary: "multi_species_genomes"
+      version: "2023"
+    paper: "https://doi.org/10.48550/arXiv.2306.15006"
+
+benchmarks:
+  tape_fluorescence:
+    name: "TAPE Fluorescence"
+    domain: "protein"
+    task_type: "regression"
+    source: "tape"
+    split_method: "train_test"
+    num_test_sequences: ~
+    url: "https://github.com/songlab-cal/tape"
+
+  tape_stability:
+    name: "TAPE Stability"
+    domain: "protein"
+    task_type: "regression"
+    source: "tape"
+    split_method: "train_test"
+    url: "https://github.com/songlab-cal/tape"
+
+  tape_remote_homology:
+    name: "TAPE Remote Homology"
+    domain: "protein"
+    task_type: "classification"
+    source: "tape"
+    split_method: "fold_level"
+    url: "https://github.com/songlab-cal/tape"
+
+  tape_secondary_structure:
+    name: "TAPE Secondary Structure"
+    domain: "protein"
+    task_type: "token_classification"
+    source: "tape"
+    split_method: "sequence_identity"
+    url: "https://github.com/songlab-cal/tape"
+
+  tape_contact:
+    name: "TAPE Contact Prediction"
+    domain: "protein"
+    task_type: "pairwise_classification"
+    source: "tape"
+    split_method: "sequence_identity"
+    url: "https://github.com/songlab-cal/tape"
+
+  flip:
+    name: "FLIP"
+    domain: "protein"
+    task_type: "regression"
+    source: "flip"
+    split_method: "multiple"
+    url: "https://github.com/J-SNACKKB/FLIP"
+
+  casp14:
+    name: "CASP14"
+    domain: "protein"
+    task_type: "structure_prediction"
+    source: "casp"
+    split_method: "temporal"
+    cutoff_date: "2020-05-15"
+    url: "https://predictioncenter.org/casp14/"
+
+  casp15:
+    name: "CASP15"
+    domain: "protein"
+    task_type: "structure_prediction"
+    source: "casp"
+    split_method: "temporal"
+    cutoff_date: "2022-05-15"
+    url: "https://predictioncenter.org/casp15/"
+
+  proteingym:
+    name: "ProteinGym"
+    domain: "protein"
+    task_type: "variant_effect"
+    source: "proteingym"
+    split_method: "protein_level"
+    url: "https://github.com/OATML-Markslab/ProteinGym"
+
+  bprna:
+    name: "bpRNA"
+    domain: "rna"
+    task_type: "secondary_structure"
+    source: "bprna"
+    split_method: "sequence_identity"
+    url: "https://bprna.cgrb.oregonstate.edu/"
+
+contamination_detection:
+  methods:
+    exact_match:
+      enabled: true
+
+    sequence_identity:
+      enabled: true
+      tool: "mmseqs2"
+      thresholds: [0.3, 0.4, 0.5, 0.7, 0.9, 0.95, 1.0]
+      coverage: 0.8
+      evalue: 1.0e-3
+
+    ngram_overlap:
+      enabled: true
+      k_values: [3, 5, 8, 10]
+      containment_threshold: 0.5
+
+    structural_similarity:
+      enabled: true
+      tool: "foldseek"
+      tmscore_thresholds: [0.5, 0.7, 0.9]
+
+    embedding_proximity:
+      enabled: false
+      model: "esm2_t33_650M_UR50D"
+      distance_metric: "cosine"
+      threshold: 0.95
+
+split_validation:
+  identity_thresholds: [0.25, 0.30, 0.40, 0.50]
+  clustering_tool: "mmseqs2"
+  check_temporal_leakage: true
